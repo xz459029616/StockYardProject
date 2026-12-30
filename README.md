@@ -1,4 +1,12 @@
-# 智能料场系统 · 骨架工程
+# 智能料场系统
+
+## 项目简介
+
+本仓库是涟钢 3D 智能料场平台的**完整独立前后端**，前端代码已直接纳入仓库（非子模块），克隆后即可独立构建与运行：
+
+- **后端**：.NET 8 分层架构（Domain / Application / Infrastructure / Api），提供作业下发、料条与料堆管理、库存台账、标定、预警、OPC UA / PLC 采集、SignalR 实时推送等接口。
+- **前端**：Vue 3 + TypeScript + Vite + Element Plus + Three.js，包含「作业执行 / 智能作业」3D 料场可视化：加载 GLB 料场模型、点击料条与料堆、按料堆结合历史记录分析最优作业方案、核对位置与角度、模拟 PLC 目标定位与下发；自带默认模型，生产接口可用时自动同步覆盖。
+- **部署与数据**：`database/deploy.sql` 提供数据库表结构，`src/StockYard.Api` 为服务入口，`web/StockYardWeb/public/storagemodels` 存放默认 3D 模型。
 
 > 依据《智能料场系统架构设计说明书》v1.0 与《智能料场开发任务计划表》（19 表 / 233 人天）搭建。
 
