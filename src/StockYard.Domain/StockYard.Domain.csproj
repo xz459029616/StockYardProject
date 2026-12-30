@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>StockYard.Domain</RootNamespace>
+    <AssemblyName>StockYard.Domain</AssemblyName>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- CS1591：缺少 XML 注释的公开成员告警；本项目要求注释齐全，但仍保留兜底避免构建中断 -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!--
+    说明：Domain 层刻意不引用任何外部包（含 EF Core / ASP.NET Core）。
+    领域模型全部使用 POCO + 私有 setter，持久化映射统一放在 Infrastructure 层。
+  -->
+
+</Project>

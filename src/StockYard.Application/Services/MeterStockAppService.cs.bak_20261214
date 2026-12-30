@@ -1,0 +1,271 @@
+using Microsoft.Extensions.Logging;
+using StockYard.Application.Common;
+using StockYard.Application.Interfaces;
+using StockYard.Domain.Entities;
+using StockYard.Domain.Enums;
+using StockYard.Shared;
+
+namespace StockYard.Application.Services;
+
+/// <summary>
+/// 计量秤实时库存应用服务（S1.31 + S1.5 第二路数据源）。
+/// </summary>
+/// <remarks>
+/// <para><strong>职责</strong>：接收计量秤实时读数（含断电补偿/人工补录），幂等入库，
+/// 并为双库对比提供"按堆号 + 统计时点对齐"的有效净库存。</para>
+/// <para><strong>离线不阻断</strong>：批量上报逐条处理，单条失败（校验/重复）不影响其余条目，
+/// 对应 S1.31"切忌数据堵塞，队列化处理"与协作约定"离线不阻断"。失败明细随响应返回，
+/// 由调用方本地暂存后重传，不抛异常中断整批。</para>
+/// </remarks>
+public class MeterStockAppService
+{
+    private readonly IMeterStockRepository _repository;
+    private readonly ILogger<MeterStockAppService> _logger;
+
+    public MeterStockAppService(
+        IMeterStockRepository repository,
+        ILogger<MeterStockAppService> logger)
+    {
+        _repository = repository;
+        _logger = logger;
+    }
+
+    /// <summary>接收一条计量秤读数并入库（幂等）。</summary>
+    public async Task<Result<MeterStockResultDto>> IngestAsync(
+        MeterStockRequestDto request, CancellationToken cancellationToken = default)
+    {
+        var (reading, error) = BuildReading(request);
+        if (reading is null)
+        {
+            return Result<MeterStockResultDto>.Fail(ApiErrorCodes.ValidationFailed, error!);
+        }
+
+        if (await _repository.ExistsByFingerprintAsync(
+                reading.PileNo, reading.ScaleNo, reading.ReadingAt, cancellationToken))
+        {
+            // 幂等：重复上报视为成功，返回已存在标记而非错误（网络重试场景）。
+            var existing = await FindExistingAsync(reading, cancellationToken);
+            _logger.LogInformation(
+                "计量秤读数重复上报已跳过：PileNo={PileNo}, ScaleNo={ScaleNo}, ReadingAt={ReadingAt:o}",
+                reading.PileNo, reading.ScaleNo, reading.ReadingAt);
+            return Result<MeterStockResultDto>.Ok(
+                ToDto(existing ?? reading), "重复上报，已幂等跳过");
+        }
+
+        await _repository.AddAsync(reading, cancellationToken);
+        _logger.LogInformation(
+            "计量秤读数入库：PileNo={PileNo}, ScaleNo={ScaleNo}, StatDate={StatDate:yyyy-MM-dd}, NetQty={NetQty}, Quality={Quality}",
+            reading.PileNo, reading.ScaleNo, reading.StatDate, reading.NetQty, reading.QualityFlag);
+
+        return Result<MeterStockResultDto>.Ok(ToDto(reading));
+    }
+
+    /// <summary>批量上报（本地队列补传）。逐条处理，单条失败不影响整批。</summary>
+    public async Task<Result<MeterStockBatchResultDto>> IngestBatchAsync(
+        IReadOnlyList<MeterStockRequestDto> requests, CancellationToken cancellationToken = default)
+    {
+        var result = new MeterStockBatchResultDto { Submitted = requests.Count };
+
+        var accepted = new List<MeterStock>();
+        foreach (var request in requests)
+        {
+            var (reading, error) = BuildReading(request);
+            if (reading is null)
+            {
+                result.Rejected++;
+                if (result.Errors.Count < 20)
+                {
+                    result.Errors.Add($"{request.PileNo}/{request.ScaleNo}: {error}");
+                }
+                continue;
+            }
+
+            if (await _repository.ExistsByFingerprintAsync(
+                    reading.PileNo, reading.ScaleNo, reading.ReadingAt, cancellationToken))
+            {
+                result.Duplicated++;
+                continue;
+            }
+
+            accepted.Add(reading);
+        }
+
+        if (accepted.Count > 0)
+        {
+            await _repository.AddRangeAsync(accepted, cancellationToken);
+            result.Accepted = accepted.Count;
+        }
+
+        _logger.LogInformation(
+            "计量秤批量上报完成：提交 {Submitted}，成功 {Accepted}，重复 {Duplicated}，失败 {Rejected}",
+            result.Submitted, result.Accepted, result.Duplicated, result.Rejected);
+
+        return Result<MeterStockBatchResultDto>.Ok(result);
+    }
+
+    /// <summary>分页查询。</summary>
+    public async Task<Result<PagedResult<MeterStockResultDto>>> GetPagedAsync(
+        string? pileNo, DateTime? from, DateTime? to, MeterQualityFlag? qualityFlag,
+        int page, int pageSize, CancellationToken cancellationToken = default)
+    {
+        page = page < 1 ? 1 : page;
+        pageSize = pageSize < 1 || pageSize > 200 ? 20 : pageSize;
+
+        var (items, total) = await _repository.PagedAsync(
+            pileNo, from, to, qualityFlag, page, pageSize, cancellationToken);
+        var list = items.Select(ToDto).ToList();
+
+        return Result<PagedResult<MeterStockResultDto>>.Ok(
+            PagedResult<MeterStockResultDto>.Create(list, total, page, pageSize));
+    }
+
+    /// <summary>
+    /// 取某堆某统计日在截止时点之前的有效计量库存，供双库对比取数（P3/R12 + M1）。
+    /// </summary>
+    /// <remarks>
+    /// <para>同一堆同一采集时刻可能有多台秤同时上报：无显式 delta_qty 时按同一时刻多条净库存求和。</para>
+    /// <para>若任一条带 delta_qty，则按区间增量积分推算库存，baseline 为窗口内首条净库存，后续增量逐条累加。</para>
+    /// <para>异常批次（quality_flag=1）不参与，无有效数据时返回 null（不造假数据）。</para>
+    /// </remarks>
+    public async Task<MeterAggregateResult?> GetEffectiveNetQtyAsync(
+        string pileNo, DateTime statDate, DateTime cutoffAt, CancellationToken cancellationToken = default)
+    {
+        var all = await _repository.GetByPileAndDateAsync(
+            pileNo, statDate, effectiveOnly: true, cancellationToken);
+        var effective = all
+            .Where(x => x.ReadingAt <= cutoffAt)
+            .OrderBy(x => x.ReadingAt)
+            .ThenBy(x => x.ScaleNo, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (effective.Count == 0)
+        {
+            return null;
+        }
+
+        var latestAt = effective.Max(x => x.ReadingAt);
+        var latest = effective.Where(x => x.ReadingAt == latestAt).ToList();
+        var hasDelta = effective.Any(x => x.DeltaQty.HasValue);
+        decimal meterQty;
+        if (hasDelta)
+        {
+            // 首条净库存作为基线：其自身 delta_qty 已体现在 NetQty 中，不再重复累加。
+            var first = effective[0];
+            var baseline = first.NetQty;
+            var runningByScale = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase)
+            {
+                [first.ScaleNo] = first.NetQty
+            };
+            var cumulative = 0m;
+            foreach (var reading in effective.Skip(1))
+            {
+                if (reading.DeltaQty.HasValue)
+                {
+                    cumulative += reading.DeltaQty.Value;
+                    runningByScale[reading.ScaleNo] = reading.NetQty;
+                }
+                else if (runningByScale.TryGetValue(reading.ScaleNo, out var previous))
+                {
+                    cumulative += reading.NetQty - previous;
+                    runningByScale[reading.ScaleNo] = reading.NetQty;
+                }
+                else
+                {
+                    runningByScale[reading.ScaleNo] = reading.NetQty;
+                }
+            }
+            meterQty = baseline + cumulative;
+        }
+        else
+        {
+            // M1：同一时刻多秤并行时取各秤净库存之和，不再只取其中一条。
+            meterQty = latest.Sum(x => x.NetQty);
+        }
+
+        var scaleNos = latest.Select(x => x.ScaleNo).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return new MeterAggregateResult
+        {
+            MeterQty = meterQty,
+            ReadingAt = latestAt,
+            ReadingIds = latest.Select(x => x.Id).ToList(),
+            ScaleNos = scaleNos,
+            ScaleCount = scaleNos.Count,
+            UsedDelta = hasDelta
+        };
+    }
+
+    /// <summary>构造实体并做基础校验。返回 (实体, 错误)；实体为 null 表示校验失败。</summary>
+    private static (MeterStock? Reading, string? Error) BuildReading(MeterStockRequestDto request)
+    {
+        if (string.IsNullOrWhiteSpace(request.PileNo))
+        {
+            return (null, "堆号不能为空");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.ScaleNo))
+        {
+            return (null, "计量秤编号不能为空");
+        }
+
+        if (request.StockBalance < 0m)
+        {
+            return (null, "仓料余量不能为负数");
+        }
+
+        // M1：实时减少量允许为负，负数表示堆料增加；仍禁止净库存为负。
+        if (request.RealtimeReduce > request.StockBalance)
+        {
+            return (null, "实时减少量大于仓料余量，净库存为负，数据异常");
+        }
+
+        var readingAt = request.ReadingAt ?? DateTime.UtcNow;
+        var statDate = request.StatDate ?? readingAt.Date;
+
+        try
+        {
+            var reading = new MeterStock(
+                request.PileNo,
+                request.ScaleNo,
+                statDate,
+                readingAt,
+                request.StockBalance,
+                request.RealtimeReduce,
+                request.BatchNo,
+                request.Source ?? "Interface",
+                request.QualityFlag,
+                DateTime.UtcNow,
+                request.DeltaQty);
+            return (reading, null);
+        }
+        catch (Exception ex)
+        {
+            return (null, ex.Message);
+        }
+    }
+
+    private async Task<MeterStock?> FindExistingAsync(
+        MeterStock reading, CancellationToken cancellationToken)
+    {
+        var list = await _repository.GetByPileAndDateAsync(
+            reading.PileNo, reading.StatDate, effectiveOnly: false, cancellationToken);
+        return list.FirstOrDefault(x =>
+            x.ScaleNo == reading.ScaleNo && x.ReadingAt == reading.ReadingAt);
+    }
+
+    private static MeterStockResultDto ToDto(MeterStock x) => new()
+    {
+        Id = x.Id,
+        PileNo = x.PileNo,
+        ScaleNo = x.ScaleNo,
+        StatDate = x.StatDate,
+        ReadingAt = x.ReadingAt,
+        StockBalance = x.StockBalance,
+        RealtimeReduce = x.RealtimeReduce,
+        NetQty = x.NetQty,
+        DeltaQty = x.DeltaQty,
+        BatchNo = x.BatchNo,
+        Source = x.Source,
+        QualityFlag = x.QualityFlag,
+        IsEffectiveForCompare = x.IsEffectiveForCompare,
+        CreatedAt = x.CreatedAt
+    };
+}

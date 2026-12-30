@@ -1,0 +1,44 @@
+<Project>
+
+  <!--
+    解决方案级统一配置。
+    所有子项目自动继承，避免各 csproj 重复写版本号与警告策略。
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>12.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <WarningsAsErrors>nullable</WarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- CS1591: 缺少 XML 注释警告（内部类不必全部注释） -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <!--
+      分析器级别用 latest-minimum：recommended 会引入大量风格类警告
+      （如 CA1303 字面量传字符串、CA1062 空引用检查），把噪声淹没真问题。
+      需要更严时可在单个项目里覆盖。
+    -->
+    <AnalysisLevel>latest-minimum</AnalysisLevel>
+    <Product>智能料场管理系统</Product>
+    <Company>涟钢</Company>
+    <Version>1.0.0</Version>
+    <!--
+      EF Core 迁移文件由工具自动生成，不应被分析器逐项检查
+      （CA1861 等风格类警告会淹没真实问题）。此处统一降噪。
+    -->
+    <NoWarn>$(NoWarn);CA1861;CA1869;CA2007</NoWarn>
+  </PropertyGroup>
+
+  <!--
+    迁移目录单独降噪。
+    迁移文件是 EF 工具生成的，不归我们维护，改它没有意义，
+    而它的风格类警告（CA1861 数组常量、CA1869 重复 new）会掩盖真实问题。
+  -->
+  <PropertyGroup Condition="$(MSBuildProjectName) == 'StockYard.Infrastructure'">
+    <NoWarn>$(NoWarn);CA1861;CA1869;CA2007;CA1305;CA1308</NoWarn>
+  </PropertyGroup>
+
+</Project>

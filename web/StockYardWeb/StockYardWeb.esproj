@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.VisualStudio.JavaScript.Sdk/1.0.586930">
+
+  <PropertyGroup>
+    <!--
+      前端工程的项目文件（JavaScript 项目系统）。
+
+      作用：让 Visual Studio 打开 StockYardPlatform.sln 时，
+      能把 web/StockYardWeb 作为独立工程节点识别并加载，
+      而不是散落在解决方案里看不到。
+
+      这个文件只服务于 IDE 体验，不参与任何构建产物——
+      真正的构建仍然走 npm run build（Vite）。
+      Visual Studio 里的"生成"对前端项目不做实际编译，
+      前端构建请在包管理器控制台执行 npm run build。
+
+      注意：JavaScript SDK 需要 Visual Studio 装了"Node.js 开发"工作负载。
+      若 dotnet build 报"无法解析 SDK"，说明本机缺该工作负载——
+      这不影响前端构建（npm run build 照常），只是 VS 里看不到前端工程。
+    -->
+    <Configuration>Debug</Configuration>
+    <Platform>Any CPU</Platform>
+    <ProjectGuid>{7A1E9C34-5D82-4F16-A3B7-9E4D2C6F8B01}</ProjectGuid>
+    <ProjectTypeGuids>{3AC096D0-A1C2-E12C-1390-A8335801FDAB};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
+    <RootNamespace>StockYardWeb</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <TypeScriptCompileBlocked>true</TypeScriptCompileBlocked>
+    <TypeScriptToolsVersion>Latest</TypeScriptToolsVersion>
+    <!-- 前端用 Vite 构建，输出到 dist，由 Nginx/IIS 托管 -->
+    <BuildProjectReferences>false</BuildProjectReferences>
+    <SpaRoot>src\</SpaRoot>
+    <DefaultItemExcludes>node_modules\**;dist\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- npm 依赖清单随工程一起纳入版本控制，保证环境可复现 -->
+    <None Include="package.json" />
+    <None Include="package-lock.json" Condition="Exists('package-lock.json')" />
+    <None Include="vite.config.ts" />
+    <None Include="tsconfig.json" />
+    <None Include="tsconfig.node.json" />
+    <None Include=".env.development" Condition="Exists('.env.development')" />
+    <None Include=".env.production" Condition="Exists('.env.production')" />
+  </ItemGroup>
+
+</Project>

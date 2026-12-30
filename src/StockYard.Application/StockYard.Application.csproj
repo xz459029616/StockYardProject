@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>StockYard.Application</RootNamespace>
+    <AssemblyName>StockYard.Application</AssemblyName>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\StockYard.Domain\StockYard.Domain.csproj" />
+    <ProjectReference Include="..\StockYard.Shared\StockYard.Shared.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      仅引用 Microsoft.Extensions.* 的抽象包（不引用 ASP.NET Core 运行时），
+      保持 Application 层可在任意宿主（Web / Worker / 测试）中运行。
+    -->
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.2" />
+    <PackageReference Include="Microsoft.Extensions.Options" Version="8.0.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.2" />
+    <!-- 密码哈希与 JWT 签发 -->
+    <PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.0.2" />
+  </ItemGroup>
+
+</Project>

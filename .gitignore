@@ -1,0 +1,77 @@
+# ---------- .NET ----------
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+.vscode/
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+coverage*.json
+coverage*.xml
+coverage*.info
+*.nupkg
+*.snupkg
+artifacts/
+
+# 运行时产物
+logs/
+*.log
+*.db
+*.db-shm
+*.db-wal
+pki/
+
+# ---------- Node / 前端 ----------
+node_modules/
+dist/
+dist-ssr/
+*.local
+.vite/
+coverage/
+frontend/coverage/
+
+# ---------- 环境与密钥 ----------
+# 生产配置含数据库密码与 JWT 密钥，禁止入库
+appsettings.Production.json
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# ---------- 编辑器 ----------
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ---------- 点云样本（体积大，用脚本按需生成） ----------
+# 由 tools/gen_pointcloud.py 生成，不入库
+web/StockYardWeb/public/samples/
+
+# ---------- 本地备份、临时产物与独立前端仓库元数据 ----------
+# 仅推送源码与配置，避免备份/快照撑大独立存储库
+snapshots/
+.tmp/
+publish/
+publish_bak_*/
+release/
+publish_bak*/
+src_bak_*/
+*.rar
+*.lnk
+run-dev.log
+web/StockYardWeb/.git/
+web/StockYardWeb/.tmp/
+web/StockYardWeb/dist_bak_*/
+web/StockYardWeb/obj/
+web/StockYardWeb/benchmark/
+*.timestamp-*.mjs

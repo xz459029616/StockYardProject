@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>StockYard.Shared</RootNamespace>
+    <AssemblyName>StockYard.Shared</AssemblyName>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      Shared 层引用 Domain 仅为复用领域枚举（OrderType / CompareLevel / CauseType / MixAction 等），
+      保证前后端与领域模型使用同一套枚举定义，不会出现"字符串枚举各写一份"的漂移。
+    -->
+    <ProjectReference Include="..\StockYard.Domain\StockYard.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

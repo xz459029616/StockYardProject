@@ -1,0 +1,290 @@
+<!--
+  默认主布局：左侧菜单 + 顶部 header + 主内容区
+  菜单可见性根据用户角色（pinia user store 的 roles 字段）控制
+-->
+<template>
+  <el-container class="sy-layout">
+    <!-- 左侧菜单 -->
+    <el-aside :width="collapsed ? '64px' : '200px'" class="sy-layout__aside">
+      <div class="sy-layout__logo">
+        <el-icon><Platform /></el-icon>
+        <span v-show="!collapsed">智能料场</span>
+      </div>
+      <el-menu
+        ref="menuRef"
+        :default-active="activeMenu"
+        :default-openeds="defaultOpeneds"
+        :collapse="collapsed"
+        :collapse-transition="false"
+        router
+        class="sy-layout__menu"
+      >
+        <template v-for="group in visibleGroups" :key="group.title">
+          <!-- 组内只剩一个可见项时直接提升为顶级菜单，避免"点一下只看到一个" -->
+          <el-menu-item
+            v-if="group.visibleItems.length === 1"
+            :index="group.visibleItems[0].path"
+          >
+            <el-icon><component :is="group.visibleItems[0].icon" /></el-icon>
+            <template #title>{{ group.visibleItems[0].title }}</template>
+          </el-menu-item>
+          <el-sub-menu v-else :index="`grp-${group.title}`">
+            <template #title>
+              <el-icon><component :is="group.icon" /></el-icon>
+              <span>{{ group.title }}</span>
+            </template>
+            <el-menu-item
+              v-for="item in group.visibleItems"
+              :key="item.path"
+              :index="item.path"
+            >
+              <el-icon><component :is="item.icon" /></el-icon>
+              <template #title>{{ item.title }}</template>
+            </el-menu-item>
+          </el-sub-menu>
+        </template>
+      </el-menu>
+    </el-aside>
+
+    <el-container>
+      <!-- 顶部栏 -->
+      <el-header class="sy-layout__header">
+        <div class="sy-layout__header-left">
+          <el-icon class="sy-layout__collapse" @click="collapsed = !collapsed">
+            <Fold v-if="!collapsed" />
+            <Expand v-else />
+          </el-icon>
+          <el-breadcrumb separator="/">
+            <el-breadcrumb-item :to="{ path: '/dashboard' }">首页</el-breadcrumb-item>
+            <el-breadcrumb-item v-if="currentGroup">{{ currentGroup }}</el-breadcrumb-item>
+            <el-breadcrumb-item v-if="route.meta.title">{{ route.meta.title }}</el-breadcrumb-item>
+          </el-breadcrumb>
+        </div>
+
+        <div class="sy-layout__header-right">
+          <!-- 未读预警数量 -->
+          <el-badge :value="alertStore.alertCount" :hidden="alertStore.alertCount === 0" class="sy-layout__badge">
+            <el-tooltip content="物料预警" placement="bottom">
+              <el-icon class="sy-layout__icon-btn" @click="router.push('/dashboard')">
+                <Bell />
+              </el-icon>
+            </el-tooltip>
+          </el-badge>
+
+          <!-- 用户信息 -->
+          <el-dropdown @command="onCommand">
+            <span class="sy-layout__user">
+              <el-avatar :size="28" class="sy-layout__avatar">
+                {{ (userStore.displayName || 'U').charAt(0) }}
+              </el-avatar>
+              <span class="sy-layout__username">{{ userStore.displayName }}</span>
+              <el-icon><ArrowDown /></el-icon>
+            </span>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item disabled>
+                  角色：{{ userStore.roles.length ? userStore.roles.join('、') : '未分配' }}
+                </el-dropdown-item>
+                <el-dropdown-item divided command="logout">退出登录</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </div>
+      </el-header>
+
+      <!-- 主内容区 -->
+      <el-main class="sy-layout__main">
+        <router-view v-slot="{ Component }">
+          <keep-alive :max="5">
+            <component :is="Component" :key="route.path" />
+          </keep-alive>
+        </router-view>
+      </el-main>
+    </el-container>
+  </el-container>
+</template>
+
+<script setup lang="ts">
+/**
+ * 默认主布局
+ */
+import { computed, nextTick, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useUserStore } from '@/stores/user'
+import { useAlertStore } from '@/stores/alert'
+import { ElMessageBox } from 'element-plus/es/components/message-box/index'
+import { ElMessage } from 'element-plus/es/components/message/index'
+import { getVisibleGroups } from '@/config/menu'
+
+const route = useRoute()
+const router = useRouter()
+const userStore = useUserStore()
+const alertStore = useAlertStore()
+
+/** 菜单折叠状态 */
+const collapsed = ref(false)
+
+/** 当前高亮菜单 */
+const activeMenu = computed<string>(() => route.path)
+
+/** 菜单分组配置见 src/config/menu.ts；新增页面只改配置，布局代码不动 */
+const visibleGroups = computed(() => getVisibleGroups(userStore.roles))
+
+/** 当前页面所属分组，用于面包屑与自动展开 */
+const currentGroup = computed(() => {
+  const path = route.path
+  return visibleGroups.value.find((group) => group.visibleItems.some((item) => item.path === path))?.title ?? ''
+})
+
+/** 首次进入（含收藏链接直达）时展开当前分组，watch 只负责后续路由切换 */
+const defaultOpeneds = computed(() => {
+  const group = visibleGroups.value.find((item) => item.visibleItems.some((menu) => menu.path === route.path))
+  return group && group.visibleItems.length > 1 ? [`grp-${group.title}`] : []
+})
+
+const menuRef = ref<{ open: (index: string) => void } | null>(null)
+
+/** 路由切换时展开当前分组，避免工人每次都要重新点开 */
+watch(
+  () => route.path,
+  async (path) => {
+    await nextTick()
+    const group = visibleGroups.value.find((item) => item.visibleItems.some((menu) => menu.path === path))
+    if (group && group.visibleItems.length > 1) {
+      menuRef.value?.open(`grp-${group.title}`)
+    }
+  },
+  { immediate: true }
+)
+
+/** 下拉菜单命令处理 */
+async function onCommand(command: string): Promise<void> {
+  if (command !== 'logout') return
+  try {
+    await ElMessageBox.confirm('确定要退出登录吗？', '退出确认', {
+      confirmButtonText: '退出',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+  } catch {
+    return
+  }
+  userStore.logout()
+  alertStore.reset()
+  ElMessage.success('已退出登录')
+  router.push('/login')
+}
+</script>
+
+<style scoped lang="scss">
+@use '@/styles/variables' as *;
+
+.sy-layout {
+  height: 100vh;
+
+  &__aside {
+    background: #1f2937;
+    transition: width 0.2s;
+    overflow-x: hidden;
+  }
+
+  &__logo {
+    height: $sy-header-height;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: #fff;
+    font-weight: 600;
+    letter-spacing: 1px;
+    background: #111827;
+  }
+
+  &__menu {
+    border-right: none;
+    background-color: #1f2937;
+
+    :deep(.el-menu-item),
+    :deep(.el-sub-menu__title) {
+      color: #cbd5e1;
+
+      &.is-active {
+        color: #fff;
+        background-color: $sy-primary;
+      }
+    }
+
+    :deep(.el-sub-menu .el-menu-item) {
+      padding-left: 48px;
+    }
+  }
+
+  &__header {
+    height: $sy-header-height;
+    background: #fff;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+  }
+
+  &__header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  &__collapse {
+    cursor: pointer;
+    font-size: 18px;
+  }
+
+  &__header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  &__badge {
+    :deep(.el-badge__content) {
+      top: 6px;
+      right: 10px;
+    }
+  }
+
+  &__icon-btn {
+    font-size: 18px;
+    cursor: pointer;
+    color: #4b5563;
+
+    &:hover {
+      color: $sy-primary;
+    }
+  }
+
+  &__user {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    outline: none;
+  }
+
+  &__avatar {
+    background: $sy-primary;
+    color: #fff;
+  }
+
+  &__username {
+    font-size: 13px;
+    color: #303133;
+  }
+
+  &__main {
+    background: #f0f2f5;
+    padding: 0;
+    overflow-y: auto;
+  }
+}
+</style>

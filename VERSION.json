@@ -1,0 +1,23 @@
+﻿{
+    "product":  "StockYardPlatform",
+    "currentVersion":  "v1.5.7",
+    "previousVersion":  "v1.5.6",
+    "releasedAt":  "2026-12-24T10:01:54+08:00",
+    "maintainer":  "许舟（工程部）",
+    "baselineNote":  "当前基线 v1.4.7：全部系统生成时间字段统一为北京时间(UTC+8)。所有 CreatedAt/UpdatedAt/HandledAt/DecidedAt/ConfirmedAt/LastLoginAt/GeneratedAt/版本号日期及查询窗口由 UtcNow 改为 Now，去掉 ToUniversalTime；JWT/OPC/Token 仍保留 UTC(协议要求)。历史库已执行 20261215_localtime_convert.sql 全量+8h(幂等，含回滚脚本与原值备份)。第三方业务时间(reading_at/stat_date/source_updated_at)保持不变。端到端验证登录写入 last_login_at 与本机北京时间一致。",
+    "changelog":  "CHANGELOG.md",
+    "snapshotRoot":  "snapshots",
+    "rollbackPoints":  {
+                           "frontendDistBeforeIpChange":  "web/StockYardWeb/dist_bak_20261214_0940",
+                           "backendPublishBeforeIpChange":  "publish_bak_20261214_0940",
+                           "interfaceDocBefore补全":  "C:/Users/StevenXu/Desktop/涟钢升级任务可行性分析和工作任务/formatted-智能料场功能与接口及数据库说明_backup_20261214.html"
+                       },
+    "versionRule":  "语义化版本 vMAJOR.MINOR.PATCH：MAJOR=不兼容变更；MINOR=新增功能；PATCH=修复与文档同步。每次改代码前先运行 scripts/new-version.ps1 生成回滚快照。",
+    "lastSnapshot":  {
+                         "name":  "rollback-v1.5.6-20261224_100142",
+                         "path":  "C:\\Users\\StevenXu\\WorkBuddy\\2026-10-12-14-44\\outputs\\StockYardPlatform\\snapshots\\rollback-v1.5.6-20261224_100142",
+                         "fromVersion":  "v1.5.6",
+                         "toVersion":  "v1.5.7",
+                         "createdAt":  "2026-12-24T10:01:54+08:00"
+                     }
+}

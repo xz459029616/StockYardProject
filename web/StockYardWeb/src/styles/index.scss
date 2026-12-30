@@ -1,0 +1,121 @@
+/* ============================================================
+ * 全局样式
+ * ============================================================ */
+
+/*
+ * 引入设计令牌。
+ *
+ * <para><b>注意</b>：变量必须在使用前引入。缺失这一行时 SCSS 编译会报
+ * "Undefined variable"，但只有在<b>清理构建缓存后</b>才会暴露——
+ * 增量构建时旧的 CSS 仍在 dist 里，容易让人误以为没问题。</para>
+ */
+@use './variables' as *;
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Microsoft YaHei', 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 14px;
+  color: #303133;
+  background-color: #f0f2f5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 通用页面容器 */
+.sy-page {
+  padding: 16px;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+
+    &__title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #1f2329;
+    }
+
+    &__desc {
+      font-size: 12px;
+      color: #909399;
+      margin-top: 4px;
+    }
+  }
+}
+
+/* 卡片区块 */
+.sy-card {
+  background: #fff;
+  border-radius: 6px;
+  padding: 16px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  margin-bottom: 16px;
+}
+
+/* 空状态占位 */
+.sy-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 160px;
+  color: #909399;
+  font-size: 13px;
+  gap: 8px;
+}
+
+/* 文本颜色工具类 */
+.sy-text-danger {
+  color: $sy-danger;
+}
+.sy-text-warning {
+  color: $sy-warning;
+}
+.sy-text-success {
+  color: $sy-success;
+}
+.sy-text-muted {
+  color: #909399;
+}
+.sy-text-strong {
+  font-weight: 600;
+}
+
+/* 请求失败重试通知中的按钮 */
+.sy-request-error {
+  &__text {
+    margin-bottom: 8px;
+    word-break: break-all;
+  }
+
+  &__retry {
+    cursor: pointer;
+  }
+}
+
+/* 滚动条美化 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(144, 147, 153, 0.4);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(144, 147, 153, 0.6);
+}

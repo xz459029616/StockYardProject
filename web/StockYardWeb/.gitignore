@@ -1,0 +1,25 @@
+# ---------- 构建产物 ----------
+node_modules/
+dist/
+dist-ssr/
+.vite/
+coverage/
+
+# ---------- .NET 中间产物 ----------
+# 前端工程是 .esproj，被 dotnet build 处理时会产生这些
+obj/
+bin/
+
+# ---------- 环境与密钥 ----------
+.env.local
+.env.*.local
+
+# ---------- 点云样本 ----------
+# 体积大（最大 61MB），由 tools/gen_pointcloud.py 按需生成
+public/samples/
+
+# ---------- 编辑器 ----------
+.idea/
+.vscode/
+*.local
+.DS_Store

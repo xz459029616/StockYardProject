@@ -1,0 +1,152 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<MachineConfigurations>
+  <!-- 2号机配置 -->
+  <MachineConfig MachineNo="2" MachineName="2号机">
+    <PileConfigs>
+      <!-- A跨堆料配置 -->
+      <!-- MaxPitchAngle 2号机上限位 俯仰角度 -->
+      <!-- MaxPitchAngle 2号机下限位 俯仰角度  -->
+      <PileConfig
+        PileCode="A"
+        PileName="A跨堆料"
+        StackingStartAngle="16"
+        StackingEndAngle="16"
+        ReclaimingStartAngle="10"
+        ReclaimingEndAngle="22"
+        MaxHeight="2.5"
+        MaxPitchAngle="1.5"
+        MixPitchAngle="-9"
+        MaterialType="定点堆" />
+
+      <!-- B跨堆料配置 -->
+      <PileConfig
+        PileCode="B"
+        PileName="B跨堆料"
+        StackingStartAngle="-40"
+        StackingEndAngle="-60"
+        ReclaimingStartAngle="-20"
+        ReclaimingEndAngle="-80"
+        MaxHeight="10"
+        MaxPitchAngle="13"
+        MixPitchAngle="-9"
+        MaterialType="球矿" />
+
+      <PileConfig
+        PileCode="B"
+        PileName="B跨堆料"
+        StackingStartAngle="-30"
+        StackingEndAngle="-60"
+        ReclaimingStartAngle="-20"
+        ReclaimingEndAngle="-80"
+        MaxHeight="10"
+        MaxPitchAngle="13"
+        MixPitchAngle="-9"
+        MaterialType="粉矿" />
+    </PileConfigs>
+  </MachineConfig>
+
+  <!-- 3号机配置 -->
+  <MachineConfig MachineNo="3" MachineName="3号机">
+    <PileConfigs>
+      <!-- B跨堆料配置 -->
+      <PileConfig
+        PileCode="B"
+        PileName="B跨堆料"
+        StackingStartAngle="25"
+        StackingEndAngle="35"
+        ReclaimingStartAngle="18"
+        ReclaimingEndAngle="45"
+        MaxHeight="10"
+        MaxPitchAngle="10.1"
+        MixPitchAngle="-8.9"
+        MaterialType="球矿" />
+
+      <PileConfig
+        PileCode="B"
+        PileName="B跨堆料"
+        StackingStartAngle="22"
+        StackingEndAngle="38"
+        ReclaimingStartAngle="18"
+        ReclaimingEndAngle="45"
+        MaxHeight="10"
+        MaxPitchAngle="10.1"
+        MixPitchAngle="-8.9"
+        MaterialType="粉矿" />
+
+      <!-- C1跨堆料配置 -->
+      <PileConfig
+        PileCode="C1"
+        PileName="C1跨堆料"
+        StackingStartAngle="-26"
+        StackingEndAngle="-26"
+        ReclaimingStartAngle="-13.5"
+        ReclaimingEndAngle="-20"
+        MaxHeight="10"
+        MaxPitchAngle="10.1"
+        MixPitchAngle="-8.9"
+        MaterialType="定点堆" />
+    </PileConfigs>
+  </MachineConfig>
+
+  <!-- 4号机配置 -->
+  <MachineConfig MachineNo="4" MachineName="4号机">
+    <PileConfigs>
+      <!-- C2跨堆料配置 -->
+      <PileConfig
+        PileCode="C2"
+        PileName="C2跨堆料"
+        StackingStartAngle="26"
+        StackingEndAngle="26"
+        ReclaimingStartAngle="11"
+        ReclaimingEndAngle="26"
+        MaxHeight="10"
+        MaxPitchAngle="8.6"
+        MixPitchAngle="-10.4"
+        MaterialType="定点堆" />
+
+      <!-- D跨堆料配置 -->
+      <PileConfig
+        PileCode="D"
+        PileName="D跨堆料"
+        StackingStartAngle="-25"
+        StackingEndAngle="-60"
+        ReclaimingStartAngle="-15"
+        ReclaimingEndAngle="-72"
+        MaxHeight="10"
+        MaxPitchAngle="8.6"
+        MixPitchAngle="-10.4"
+        MaterialType="通用" />
+    </PileConfigs>
+  </MachineConfig>
+
+  <!-- 5号机配置 -->
+  <MachineConfig MachineNo="5" MachineName="5号机">
+    <PileConfigs>
+      <!-- D跨堆料配置 -->
+      <PileConfig
+        PileCode="D"
+        PileName="D跨堆料"
+        StackingStartAngle="40"
+        StackingEndAngle="65"
+        ReclaimingStartAngle="40"
+        ReclaimingEndAngle="65"
+        MaxHeight="10"
+        MaxPitchAngle="3.4"
+        MixPitchAngle="-14.5"
+        MaterialType="通用" />
+
+      <!-- E跨堆料配置 -->
+      <PileConfig
+        PileCode="E"
+        PileName="E跨堆料"
+        StackingStartAngle="-27"
+        StackingEndAngle="-27"
+        ReclaimingStartAngle="-26.5"
+        ReclaimingEndAngle="-56"
+        MaxHeight="10"
+        MaxPitchAngle="3.4"
+        MixPitchAngle="-14.5"
+        MaterialType="定点堆" />
+    </PileConfigs>
+  </MachineConfig>
+</MachineConfigurations>

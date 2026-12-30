@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>StockYard.Infrastructure</RootNamespace>
+    <AssemblyName>StockYard.Infrastructure</AssemblyName>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\StockYard.Application\StockYard.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- MySQL 提供者：Pomelo 针对 MySQL/MariaDB 做了较好的兼容与索引支持 -->
+    <PackageReference Include="Pomelo.EntityFrameworkCore.MySql" Version="8.0.2" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.10" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="8.0.10" />
+    <!-- 结构化日志 -->
+    <PackageReference Include="Serilog.AspNetCore" Version="8.0.2" />
+    <!-- 分布式任务调度 -->
+    <!-- 缓存 -->
+    <PackageReference Include="StackExchange.Redis" Version="2.8.16" />
+    <!-- OPC UA 客户端（.NET 8 兼容版本） -->
+    <PackageReference Include="OPCFoundation.NetStandard.Opc.Ua.Client" Version="1.5.376.213" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="8.0.0" />
+    <!-- SQLite 驱动：仅用于本地开发联调，生产环境使用 MySQL -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.10" />
+  </ItemGroup>
+
+</Project>

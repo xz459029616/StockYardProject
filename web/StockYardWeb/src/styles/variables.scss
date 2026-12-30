@@ -1,0 +1,11 @@
+// 全局 SCSS 变量（通过 vite css.preprocessorOptions.additionalData 自动注入）
+// 主色：料场工业蓝
+$sy-primary: #1f6feb;
+$sy-success: #2ea043;
+$sy-warning: #d29922;
+$sy-danger: #d1242f;
+$sy-info: #6e7781;
+
+// 布局尺寸
+$sy-header-height: 56px;
+$sy-aside-width: 200px;
